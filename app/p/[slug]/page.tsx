@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import prisma from "@/lib/prisma";
 import type { SharePlan } from "@/lib/share";
 import SharedPlanView from "../_components/SharedPlanView";
@@ -43,15 +44,18 @@ export default async function SharedPlanPage({
   if (!plan) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white px-6">
-        <div className="text-center max-w-sm">
-          <div
-            className="mx-auto mb-4 w-14 h-14 rounded-full flex items-center justify-center"
-            style={{ background: "rgba(241,91,92,0.08)" }}
-          >
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F15B5C" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-          </div>
+        <div
+          className="text-center max-w-sm w-full bg-white rounded-2xl shadow-sm p-7"
+          style={{ border: "1px solid rgba(0,0,0,0.1)" }}
+        >
+          <Image
+            src="/logo.png"
+            alt="Ladysfit"
+            width={150}
+            height={150}
+            priority
+            className="mx-auto mb-5 h-14 w-14 object-contain"
+          />
           <h1 className="text-lg font-bold mb-1.5" style={{ color: "#000000" }}>
             Không tìm thấy thực đơn
           </h1>

@@ -212,6 +212,31 @@ function AiMealCard({ meal }: { meal: AiMeal }) {
 }
 
 // ─── PdfTemplate (rendered off-screen for html2canvas) ────────────────────────
+//
+// Cùng ngôn ngữ thiết kế với app: nền trắng, header có logo, thẻ bo góc viền mảnh,
+// ô số liệu hồng phấn, DER nền coral, bảng có header hồng phấn chữ đen.
+// Chỉ dùng inline style (html2canvas không đọc được mọi class Tailwind một cách
+// tin cậy). Font lấy qua biến --font-nunito vì next/font đổi tên family.
+
+const PDF_FONT = "var(--font-nunito), Nunito, system-ui, sans-serif";
+const PDF_PINK = "rgba(253,226,220,0.55)";
+const PDF_STRIPE = "rgba(253,226,220,0.3)";
+
+function PdfSectionLabel({ children, color = "rgba(0,0,0,0.4)" }: { children: React.ReactNode; color?: string }) {
+  return (
+    <div style={{ fontSize: "10px", fontWeight: 700, color, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "10px" }}>
+      {children}
+    </div>
+  );
+}
+
+function PdfCard({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
+  return (
+    <div style={{ border: "1px solid rgba(0,0,0,0.1)", borderRadius: "16px", overflow: "hidden", background: "#FFFFFF", ...style }}>
+      {children}
+    </div>
+  );
+}
 
 function PdfTemplate({
   result, days, date, workout,
@@ -227,92 +252,90 @@ function PdfTemplate({
   };
 
   const th: React.CSSProperties = {
-    padding: "9px 13px",
-    fontSize: "11px",
-    fontWeight: 700,
+    padding: "9px 12px",
+    fontSize: "10px",
+    fontWeight: 800,
     textTransform: "uppercase",
     letterSpacing: "0.06em",
-    background: "#F15B5C",
-    color: "#FFFFFF",
-    fontFamily: "Nunito, sans-serif",
+    background: "#FDE2DC",
+    color: "#000000",
+    fontFamily: PDF_FONT,
     textAlign: "left",
   };
-  const thDark: React.CSSProperties = { ...th, background: "#000000" };
+  const thCenter: React.CSSProperties = { ...th, textAlign: "center" };
   const td: React.CSSProperties = {
-    padding: "9px 13px",
+    padding: "9px 12px",
     fontSize: "12px",
-    borderBottom: "1px solid rgba(0,0,0,0.07)",
+    borderTop: "1px solid rgba(0,0,0,0.06)",
     color: "#000000",
-    fontFamily: "Nunito, sans-serif",
+    fontFamily: PDF_FONT,
+    verticalAlign: "top",
   };
-  const tdRight: React.CSSProperties = { ...td, textAlign: "right" };
   const tdCenter: React.CSSProperties = { ...td, textAlign: "center" };
   const tdBold: React.CSSProperties = { ...td, fontWeight: 700 };
+  const tdTotal: React.CSSProperties = { ...tdCenter, fontWeight: 800, color: "#B02F30", background: "rgba(241,91,92,0.06)" };
+
+  const macroBox = (label: string, value: string, highlight = false) => (
+    <div
+      key={label}
+      style={{
+        flex: highlight ? 1.4 : 1,
+        borderRadius: "12px",
+        padding: "12px 14px",
+        background: highlight ? "#F15B5C" : PDF_PINK,
+        color: highlight ? "#FFFFFF" : "#000000",
+      }}
+    >
+      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: highlight ? "rgba(255,255,255,0.75)" : "rgba(0,0,0,0.45)" }}>
+        {label}
+      </div>
+      <div style={{ fontSize: "20px", fontWeight: 800, marginTop: "4px", lineHeight: 1.1 }}>{value}</div>
+    </div>
+  );
 
   return (
-    <div style={{ background: "#FFFFFF", fontFamily: "Nunito, sans-serif", color: "#000000" }}>
-      {/* ── Header ── */}
-      <div style={{ background: "#000000", padding: "28px 40px 24px" }}>
-        <div style={{ fontSize: "30px", fontWeight: 900, color: "#FDE2DC", letterSpacing: "-0.03em", lineHeight: 1 }}>
-          LADYSFIT PLAN
-        </div>
-        <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.65)", marginTop: "6px", letterSpacing: "0.04em" }}>
-          Máy Tính Dinh Dưỡng Chuyên Sâu
-        </div>
-      </div>
-
-      {/* ── Client info ── */}
-      <div style={{ padding: "24px 40px", display: "flex", gap: "32px", flexWrap: "wrap" }}>
-        {[
-          { label: "Khách hàng", value: result.name, large: true },
-          { label: "Ngày tạo", value: date },
-          { label: "Mục tiêu", value: GOAL_LABEL[result.weightGoal] ?? result.weightGoal },
-          {
-            label: "Thông số",
-            value: `Nữ · ${result.age}t · ${result.height}cm · ${result.weight}kg`,
-          },
-          { label: "Số ngày thực đơn", value: `${days.length} ngày` },
-        ].map((item) => (
-          <div key={item.label}>
-            <div style={{ fontSize: "9px", color: "rgba(0,0,0,0.38)", textTransform: "uppercase", letterSpacing: "0.09em", marginBottom: "4px" }}>
-              {item.label}
+    <div style={{ background: "#FFFFFF", fontFamily: PDF_FONT, color: "#000000", padding: "32px 36px 0" }}>
+      {/* ── Header (giống header app) ── */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: "20px", borderBottom: "1px solid rgba(0,0,0,0.08)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- html2canvas cần <img> thường */}
+          <img src="/logo.png" alt="Ladysfit" width={46} height={46} style={{ width: "46px", height: "46px", objectFit: "contain" }} />
+          <div>
+            <div style={{ fontSize: "24px", fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.15 }}>
+              {workout ? "Thực đơn & lịch tập" : "Thực đơn"}{" "}
+              <span style={{ color: "#B02F30" }}>của {result.name}</span>
             </div>
-            <div style={{ fontSize: item.large ? "20px" : "13px", fontWeight: item.large ? 800 : 600 }}>
-              {item.value}
+            <div style={{ fontSize: "12px", color: "rgba(0,0,0,0.5)", marginTop: "3px" }}>
+              Ladysfit Plan · Máy tính dinh dưỡng chuyên sâu
             </div>
           </div>
-        ))}
+        </div>
+        <div style={{ textAlign: "right", flexShrink: 0 }}>
+          <div style={{ fontSize: "10px", color: "rgba(0,0,0,0.4)", textTransform: "uppercase", letterSpacing: "0.08em" }}>Ngày tạo</div>
+          <div style={{ fontSize: "13px", fontWeight: 700, marginTop: "2px" }}>{date}</div>
+        </div>
       </div>
 
-      {/* ── Nutrition targets ── */}
-      <div style={{ padding: "0 40px 24px" }}>
-        <div style={{ fontSize: "10px", fontWeight: 700, color: "rgba(0,0,0,0.38)", textTransform: "uppercase", letterSpacing: "0.09em", marginBottom: "10px" }}>
-          Mục tiêu dinh dưỡng hàng ngày
+      {/* ── Thông tin khách & mục tiêu dinh dưỡng ── */}
+      <PdfCard style={{ marginTop: "20px", padding: "20px 22px" }}>
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px", marginBottom: "16px" }}>
+          <div>
+            <div style={{ fontSize: "18px", fontWeight: 800 }}>{result.name}</div>
+            <div style={{ fontSize: "12px", color: "rgba(0,0,0,0.5)", marginTop: "2px" }}>
+              Nữ · {result.age} tuổi · {result.height} cm · {result.weight} kg · Thực đơn {days.length} ngày
+            </div>
+          </div>
+          <span style={{ fontSize: "11px", fontWeight: 700, padding: "5px 12px", borderRadius: "999px", background: "rgba(241,91,92,0.08)", color: "#B02F30", whiteSpace: "nowrap" }}>
+            {GOAL_LABEL[result.weightGoal] ?? result.weightGoal}
+          </span>
         </div>
-        <div className="w-full overflow-x-auto">
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr>
-              <th style={th}>Chỉ số</th>
-              <th style={{ ...th, textAlign: "right" }}>Mục tiêu / ngày</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[
-              { label: "DER (Calo mục tiêu)", value: `${result.der.toLocaleString("vi-VN")} kcal` },
-              { label: "Protein", value: `${result.protein}g` },
-              { label: "Fat", value: `${result.fat}g` },
-              { label: "Carbs", value: `${result.carbs}g` },
-            ].map((row, i) => (
-              <tr key={i} style={{ background: i % 2 === 0 ? "#FFFFFF" : "rgba(253,226,220,0.45)" }}>
-                <td style={td}>{row.label}</td>
-                <td style={{ ...tdRight, fontWeight: 600 }}>{row.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div style={{ display: "flex", gap: "10px" }}>
+          {macroBox("Calo / ngày", `${result.der.toLocaleString("vi-VN")} kcal`, true)}
+          {macroBox("Protein", `${result.protein}g`)}
+          {macroBox("Fat", `${result.fat}g`)}
+          {macroBox("Carbs", `${result.carbs}g`)}
         </div>
-      </div>
+      </PdfCard>
 
       {/* ── Mỗi ngày một mục riêng ── */}
       {days.map((day, dayIdx) => {
@@ -331,249 +354,235 @@ function PdfTemplate({
         );
 
         return (
-          <div
-            key={dayIdx}
-            style={{ pageBreakInside: "avoid", borderTop: "2px solid rgba(0,0,0,0.08)" }}
-          >
+          <div key={dayIdx} style={{ pageBreakInside: "avoid", marginTop: "24px" }}>
             {/* Tên ngày */}
-            <div style={{ padding: "18px 40px 4px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
               <span style={{
                 display: "inline-block",
                 background: "#F15B5C",
                 color: "#FFFFFF",
-                fontSize: "14px",
+                fontSize: "13px",
                 fontWeight: 800,
-                letterSpacing: "0.02em",
-                padding: "6px 16px",
+                padding: "5px 16px",
                 borderRadius: "999px",
               }}>
-                📅 {day.label}
+                {day.label}
               </span>
+              <div style={{ flex: 1, height: "1px", background: "rgba(0,0,0,0.08)" }} />
             </div>
 
-            {/* AI Meal table */}
+            {/* Bảng thực đơn AI */}
             {aiMeals && aiMeals.length > 0 && (
-              <div style={{ padding: "10px 40px 18px" }}>
-                <div style={{ fontSize: "10px", fontWeight: 700, color: "rgba(0,0,0,0.38)", textTransform: "uppercase", letterSpacing: "0.09em", marginBottom: "10px" }}>
-                  Kế hoạch thực đơn
-                </div>
-                <div className="w-full overflow-x-auto">
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                  <thead>
-                    <tr>
-                      <th style={{ ...th, whiteSpace: "nowrap" }}>Bữa ăn</th>
-                      <th style={thDark}>Thực đơn chi tiết</th>
-                      <th style={{ ...thDark, textAlign: "center" }}>Calo</th>
-                      <th style={{ ...thDark, textAlign: "center" }}>P(g)</th>
-                      <th style={{ ...thDark, textAlign: "center" }}>F(g)</th>
-                      <th style={{ ...thDark, textAlign: "center" }}>C(g)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {aiMeals.map((meal, i) => {
-                      const tip = getCookingTip(meal.name);
-                      return (
-                        <tr key={i} style={{ background: i % 2 === 0 ? "#FFFFFF" : "rgba(253,226,220,0.45)" }}>
-                          <td style={{ ...tdBold, color: "#B02F30", whiteSpace: "nowrap" }}>{meal.mealName}</td>
-                          <td style={td}>
-                            {meal.name}
-                            {tip && (
-                              <span style={{ display: "block", fontSize: "10px", color: "rgba(0,0,0,0.45)", marginTop: "4px", fontStyle: "italic" }}>
-                                👨‍🍳 Gợi ý chế biến: {tip}
-                              </span>
-                            )}
-                          </td>
-                          <td style={{ ...tdCenter, fontWeight: 600 }}>{Math.round(meal.calories)}</td>
-                          <td style={tdCenter}>{Math.round(meal.protein)}</td>
-                          <td style={tdCenter}>{Math.round(meal.fat)}</td>
-                          <td style={tdCenter}>{Math.round(meal.carbs)}</td>
-                        </tr>
-                      );
-                    })}
-                    {aiGrand && (
-                      <tr style={{ background: "rgba(241,91,92,0.05)" }}>
-                        <td style={{ ...tdBold, color: "#B02F30" }} colSpan={2}>Tổng cả ngày</td>
-                        <td style={{ ...tdCenter, fontWeight: 700, color: "#B02F30" }}>{Math.round(aiGrand.cal)}</td>
-                        <td style={{ ...tdCenter, fontWeight: 700, color: "#B02F30" }}>{Math.round(aiGrand.p)}</td>
-                        <td style={{ ...tdCenter, fontWeight: 700, color: "#B02F30" }}>{Math.round(aiGrand.f)}</td>
-                        <td style={{ ...tdCenter, fontWeight: 700, color: "#B02F30" }}>{Math.round(aiGrand.c)}</td>
+              <div style={{ marginBottom: "14px" }}>
+                <PdfSectionLabel>Kế hoạch thực đơn</PdfSectionLabel>
+                <PdfCard>
+                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <thead>
+                      <tr>
+                        <th style={{ ...th, whiteSpace: "nowrap" }}>Bữa ăn</th>
+                        <th style={th}>Thực đơn chi tiết</th>
+                        <th style={thCenter}>Calo</th>
+                        <th style={thCenter}>P(g)</th>
+                        <th style={thCenter}>F(g)</th>
+                        <th style={thCenter}>C(g)</th>
                       </tr>
-                    )}
-                  </tbody>
-                </table>
-                </div>
+                    </thead>
+                    <tbody>
+                      {aiMeals.map((meal, i) => {
+                        const tip = getCookingTip(meal.name);
+                        return (
+                          <tr key={i} style={{ background: i % 2 === 0 ? "#FFFFFF" : PDF_STRIPE }}>
+                            <td style={{ ...tdBold, color: "#B02F30", whiteSpace: "nowrap" }}>{meal.mealName}</td>
+                            <td style={td}>
+                              {meal.name}
+                              {tip && (
+                                <span style={{ display: "block", fontSize: "10px", color: "rgba(0,0,0,0.5)", marginTop: "4px" }}>
+                                  <span style={{ fontWeight: 700, color: "#B02F30" }}>Gợi ý chế biến: </span>{tip}
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ ...tdCenter, fontWeight: 700 }}>{Math.round(meal.calories)}</td>
+                            <td style={tdCenter}>{Math.round(meal.protein)}</td>
+                            <td style={tdCenter}>{Math.round(meal.fat)}</td>
+                            <td style={tdCenter}>{Math.round(meal.carbs)}</td>
+                          </tr>
+                        );
+                      })}
+                      {aiGrand && (
+                        <tr>
+                          <td style={{ ...tdTotal, textAlign: "left" }} colSpan={2}>Tổng cả ngày</td>
+                          <td style={tdTotal}>{Math.round(aiGrand.cal)}</td>
+                          <td style={tdTotal}>{Math.round(aiGrand.p)}</td>
+                          <td style={tdTotal}>{Math.round(aiGrand.f)}</td>
+                          <td style={tdTotal}>{Math.round(aiGrand.c)}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </PdfCard>
               </div>
             )}
 
-            {/* Manual foods table */}
+            {/* Bảng món tự nhập */}
             {manualFoods.length > 0 && (
-              <div style={{ padding: "0 40px 18px" }}>
-                <div style={{ fontSize: "10px", fontWeight: 700, color: "rgba(0,0,0,0.38)", textTransform: "uppercase", letterSpacing: "0.09em", marginBottom: "10px" }}>
-                  Thực đơn tự nhập
-                </div>
-                <div className="w-full overflow-x-auto">
-                <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                  <thead>
-                    <tr>
-                      <th style={th}>Món ăn</th>
-                      <th style={{ ...th, textAlign: "center" }}>Calo</th>
-                      <th style={{ ...th, textAlign: "center" }}>P(g)</th>
-                      <th style={{ ...th, textAlign: "center" }}>F(g)</th>
-                      <th style={{ ...th, textAlign: "center" }}>C(g)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {manualFoods.map((food, i) => (
-                      <tr key={food.id} style={{ background: i % 2 === 0 ? "#FFFFFF" : "rgba(253,226,220,0.45)" }}>
-                        <td style={td}>{food.name}</td>
-                        <td style={{ ...tdCenter, fontWeight: 600 }}>{Math.round(food.calories)}</td>
-                        <td style={tdCenter}>{Math.round(food.protein)}</td>
-                        <td style={tdCenter}>{Math.round(food.fat)}</td>
-                        <td style={tdCenter}>{Math.round(food.carbs)}</td>
+              <div style={{ marginBottom: "14px" }}>
+                <PdfSectionLabel>Thực đơn tự nhập</PdfSectionLabel>
+                <PdfCard>
+                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <thead>
+                      <tr>
+                        <th style={th}>Món ăn</th>
+                        <th style={thCenter}>Calo</th>
+                        <th style={thCenter}>P(g)</th>
+                        <th style={thCenter}>F(g)</th>
+                        <th style={thCenter}>C(g)</th>
                       </tr>
-                    ))}
-                    <tr style={{ background: "rgba(241,91,92,0.04)" }}>
-                      <td style={{ ...tdBold, color: "#B02F30" }}>Tổng ngày</td>
-                      <td style={{ ...tdCenter, fontWeight: 700, color: "#B02F30" }}>{Math.round(manualTotal.cal)}</td>
-                      <td style={{ ...tdCenter, fontWeight: 700, color: "#B02F30" }}>{Math.round(manualTotal.p)}</td>
-                      <td style={{ ...tdCenter, fontWeight: 700, color: "#B02F30" }}>{Math.round(manualTotal.f)}</td>
-                      <td style={{ ...tdCenter, fontWeight: 700, color: "#B02F30" }}>{Math.round(manualTotal.c)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-                </div>
+                    </thead>
+                    <tbody>
+                      {manualFoods.map((food, i) => (
+                        <tr key={food.id} style={{ background: i % 2 === 0 ? "#FFFFFF" : PDF_STRIPE }}>
+                          <td style={td}>{food.name}</td>
+                          <td style={{ ...tdCenter, fontWeight: 700 }}>{Math.round(food.calories)}</td>
+                          <td style={tdCenter}>{Math.round(food.protein)}</td>
+                          <td style={tdCenter}>{Math.round(food.fat)}</td>
+                          <td style={tdCenter}>{Math.round(food.carbs)}</td>
+                        </tr>
+                      ))}
+                      <tr>
+                        <td style={{ ...tdTotal, textAlign: "left" }}>Tổng ngày</td>
+                        <td style={tdTotal}>{Math.round(manualTotal.cal)}</td>
+                        <td style={tdTotal}>{Math.round(manualTotal.p)}</td>
+                        <td style={tdTotal}>{Math.round(manualTotal.f)}</td>
+                        <td style={tdTotal}>{Math.round(manualTotal.c)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </PdfCard>
               </div>
             )}
           </div>
         );
       })}
 
-      {/* ── Chương trình tập tại nhà (gửi kèm thực đơn) ── */}
+      {/* ── Chương trình tập (gửi kèm thực đơn) ── */}
       {workout && (
-        <div style={{ borderTop: "3px solid #000000" }}>
-          <div style={{ background: "#000000", padding: "20px 40px 18px" }}>
-            <div style={{ fontSize: "10px", color: "rgba(255,255,255,0.5)", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: "7px" }}>
-              {workout.brandLine}
+        <div style={{ marginTop: "28px" }}>
+          <PdfCard style={{ padding: "20px 22px" }}>
+            <PdfSectionLabel color="#B02F30">{workout.brandLine}</PdfSectionLabel>
+            <div style={{ fontSize: "19px", fontWeight: 800, lineHeight: 1.25, marginTop: "-4px" }}>
+              {workout.title}
             </div>
-            <div style={{ fontSize: "19px", fontWeight: 900, color: "#FDE2DC", letterSpacing: "-0.01em", lineHeight: 1.2 }}>
-              {workout.title.toUpperCase()}
-            </div>
-            <div style={{ fontSize: "11px", color: "rgba(255,255,255,0.65)", marginTop: "6px" }}>
+            <div style={{ fontSize: "12px", color: "rgba(0,0,0,0.5)", marginTop: "4px" }}>
               {workout.subtitle}
             </div>
-          </div>
-
-          {/* Thuật ngữ cần nắm */}
-          <div style={{ padding: "20px 40px 4px" }}>
-            <div style={{ fontSize: "10px", fontWeight: 700, color: "rgba(0,0,0,0.38)", textTransform: "uppercase", letterSpacing: "0.09em", marginBottom: "9px" }}>
-              Thuật ngữ cần nắm
-            </div>
-            {workout.glossary.map((g, i) => (
-              <div key={i} style={{ fontSize: "11px", color: "rgba(0,0,0,0.72)", lineHeight: 1.6, marginBottom: "3px" }}>
-                <span style={{ fontWeight: 800, color: "#B02F30" }}>{g.term}: </span>
-                {g.meaning}
-              </div>
-            ))}
-          </div>
-
-          {/* Hướng dẫn khởi động */}
-          <div style={{ padding: "16px 40px 4px" }}>
-            <div style={{ fontSize: "10px", fontWeight: 700, color: "rgba(0,0,0,0.38)", textTransform: "uppercase", letterSpacing: "0.09em", marginBottom: "9px" }}>
-              {workout.warmupGuide.title}
-            </div>
-            {workout.warmupGuide.paragraphs.map((p, i) => (
-              <div key={i} style={{ fontSize: "11px", color: "rgba(0,0,0,0.72)", lineHeight: 1.65, marginBottom: "6px" }}>
-                {p}
-              </div>
-            ))}
-          </div>
-
-          {/* Lưu ý chung khi tập */}
-          <div style={{ padding: "6px 40px 4px" }}>
             <div style={{
-              background: "rgba(241,91,92,0.06)",
-              border: "1px solid rgba(241,91,92,0.22)",
-              borderRadius: "10px",
+              marginTop: "14px",
+              background: "rgba(241,91,92,0.04)",
+              border: "1px solid rgba(241,91,92,0.15)",
+              borderRadius: "12px",
               padding: "11px 14px",
               fontSize: "11px",
-              color: "rgba(0,0,0,0.72)",
+              color: "rgba(0,0,0,0.75)",
               lineHeight: 1.6,
             }}>
-              <span style={{ fontWeight: 800, color: "#B02F30" }}>Lưu ý: </span>
+              <span style={{ fontWeight: 700, color: "#B02F30" }}>Lưu ý: </span>
               {workout.note}
             </div>
-          </div>
+          </PdfCard>
 
           {/* Bảng bài tập từng buổi */}
           {workout.sessions.map((s, i) => (
-            <div key={i} style={{ pageBreakInside: "avoid", padding: "16px 40px 4px" }}>
-              <div style={{ marginBottom: "9px" }}>
+            <div key={i} style={{ pageBreakInside: "avoid", marginTop: "18px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
                 <span style={{
                   display: "inline-block",
-                  background: "#B02F30",
+                  background: "#F15B5C",
                   color: "#FFFFFF",
-                  fontSize: "13px",
+                  fontSize: "12px",
                   fontWeight: 800,
                   padding: "5px 16px",
                   borderRadius: "999px",
                 }}>
-                  💪 {s.label}
+                  {s.label}
                 </span>
+                <span style={{ fontSize: "11px", color: "rgba(0,0,0,0.45)", fontWeight: 600 }}>
+                  {s.exercises.length} bài
+                </span>
+                <div style={{ flex: 1, height: "1px", background: "rgba(0,0,0,0.08)" }} />
               </div>
-
-              <div className="w-full overflow-x-auto">
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr>
-                    <th style={th}>Tên bài tập</th>
-                    <th style={{ ...thDark, textAlign: "center" }}>Set khởi động</th>
-                    <th style={{ ...thDark, textAlign: "center" }}>Set chính</th>
-                    <th style={{ ...thDark, textAlign: "center" }}>Reps</th>
-                    <th style={{ ...thDark, textAlign: "center" }}>Nghỉ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {s.exercises.map((ex, j) => (
-                    <tr key={j} style={{ background: j % 2 === 0 ? "#FFFFFF" : "rgba(253,226,220,0.45)" }}>
-                      <td style={tdBold}>
-                        <span style={{ color: "#B02F30" }}>{ex.code}. </span>{ex.name}
-                      </td>
-                      <td style={tdCenter}>{ex.warmupSets}</td>
-                      <td style={{ ...tdCenter, fontWeight: 700 }}>{ex.mainSets}</td>
-                      <td style={{ ...tdCenter, fontWeight: 600, color: "#B02F30", whiteSpace: "nowrap" }}>{ex.reps}</td>
-                      <td style={{ ...tdCenter, whiteSpace: "nowrap" }}>{ex.rest}</td>
+              <PdfCard>
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr>
+                      <th style={th}>Tên bài tập</th>
+                      <th style={thCenter}>Set khởi động</th>
+                      <th style={thCenter}>Set chính</th>
+                      <th style={thCenter}>Reps</th>
+                      <th style={thCenter}>Nghỉ</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              </div>
+                  </thead>
+                  <tbody>
+                    {s.exercises.map((ex, j) => (
+                      <tr key={j} style={{ background: j % 2 === 0 ? "#FFFFFF" : PDF_STRIPE }}>
+                        <td style={{ ...tdBold, fontWeight: 600 }}>
+                          <span style={{ color: "#B02F30", fontWeight: 800 }}>{ex.code}. </span>{ex.name}
+                        </td>
+                        <td style={tdCenter}>{ex.warmupSets}</td>
+                        <td style={{ ...tdCenter, fontWeight: 700 }}>{ex.mainSets}</td>
+                        <td style={{ ...tdCenter, fontWeight: 700, color: "#B02F30", whiteSpace: "nowrap" }}>{ex.reps}</td>
+                        <td style={{ ...tdCenter, whiteSpace: "nowrap" }}>{ex.rest}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </PdfCard>
             </div>
           ))}
 
+          {/* Hướng dẫn khởi động + thuật ngữ */}
+          <div style={{ display: "flex", gap: "12px", marginTop: "18px", alignItems: "stretch" }}>
+            <PdfCard style={{ flex: 1, padding: "16px 18px" }}>
+              <PdfSectionLabel>{workout.warmupGuide.title}</PdfSectionLabel>
+              {workout.warmupGuide.paragraphs.map((p, i) => (
+                <div key={i} style={{ fontSize: "11px", color: "rgba(0,0,0,0.72)", lineHeight: 1.6, marginBottom: "6px" }}>
+                  {p}
+                </div>
+              ))}
+            </PdfCard>
+            <PdfCard style={{ flex: 1, padding: "16px 18px" }}>
+              <PdfSectionLabel>Thuật ngữ cần nắm</PdfSectionLabel>
+              {workout.glossary.map((g, i) => (
+                <div key={i} style={{ fontSize: "11px", color: "rgba(0,0,0,0.72)", lineHeight: 1.6, marginBottom: "4px" }}>
+                  <span style={{ fontWeight: 800, color: "#B02F30" }}>{g.term}: </span>
+                  {g.meaning}
+                </div>
+              ))}
+            </PdfCard>
+          </div>
+
           {workout.contact && (
-            <div style={{ padding: "16px 40px 0", fontSize: "11px", color: "rgba(0,0,0,0.5)" }}>
+            <div style={{ marginTop: "14px", fontSize: "11px", color: "rgba(0,0,0,0.5)", textAlign: "center" }}>
               Cần hỗ trợ trong quá trình tập? Liên hệ huấn luyện viên:{" "}
               <span style={{ fontWeight: 800, color: "#B02F30" }}>{workout.contact}</span>
             </div>
           )}
-
-          <div style={{ height: "18px" }} />
         </div>
       )}
 
       {/* ── Footer ── */}
       <div style={{
-        padding: "16px 40px",
+        marginTop: "28px",
+        padding: "16px 0 24px",
         borderTop: "1px solid rgba(0,0,0,0.08)",
         display: "flex",
-        justifyContent: "space-between",
+        justifyContent: "center",
         alignItems: "center",
+        gap: "8px",
       }}>
-        <span style={{ fontSize: "10px", color: "rgba(0,0,0,0.3)", fontStyle: "italic" }}>
-          Được tạo bởi Ladysfit Plan · Máy Tính Dinh Dưỡng Chuyên Sâu
-        </span>
-        <span style={{ fontSize: "12px", fontWeight: 900, color: "#B02F30", letterSpacing: "-0.01em" }}>
-          LADYSFIT PLAN
+        {/* eslint-disable-next-line @next/next/no-img-element -- html2canvas cần <img> thường */}
+        <img src="/logo.png" alt="" width={18} height={18} style={{ width: "18px", height: "18px", objectFit: "contain" }} />
+        <span style={{ fontSize: "11px", color: "rgba(0,0,0,0.45)" }}>
+          Được tạo bởi <span style={{ fontWeight: 700, color: "rgba(0,0,0,0.65)" }}>Ladysfit Plan</span>
         </span>
       </div>
     </div>
@@ -1908,7 +1917,7 @@ export default function MealPlanSection({
           left: "-9999px",
           width: "794px",
           background: "#FFFFFF",
-          fontFamily: "Nunito, sans-serif",
+          fontFamily: PDF_FONT,
           zIndex: -1,
         }}
       >
